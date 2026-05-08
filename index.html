@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Neon Survivor PRO</title>
+    <style>
+        body { margin: 0; background: #050505; color: white; font-family: sans-serif; overflow: hidden; display: flex; justify-content: center; align-items: center; height: 100vh; touch-action: none; }
+        canvas { background: #111; border: 2px solid #00f2ff; box-shadow: 0 0 20px #00f2ff; max-width: 100vw; max-height: 80vh; }
+        #start-screen, #game-over { position: absolute; background: rgba(0,0,0,0.95); padding: 30px; border-radius: 20px; text-align: center; border: 2px solid #00f2ff; z-index: 20; width: 80%; max-width: 300px; }
+        #game-over { display: none; border-color: #ff0055; }
+        button { background: #00f2ff; color: #000; border: none; padding: 15px 30px; font-size: 18px; border-radius: 10px; cursor: pointer; font-weight: bold; width: 100%; }
+        #score { position: absolute; top: 10px; font-size: 24px; color: #00f2ff; width: 100%; text-align: center; pointer-events: none; text-shadow: 0 0 10px #00f2ff; }
+    </style>
+</head>
+<body>
+
+<div id="start-screen">
+    <h1 style="color: #00f2ff; margin-top: 0;">NEON SURVIVOR</h1>
+    <p>Music: ON (30s)<br>Control: Slide to move</p>
+    <button onclick="startGame()">START GAME</button>
+</div>
+
+<div id="game-over">
+    <h1 style="color: #ff0055;">GAME OVER</h1>
+    <p id="final-score"></p>
+    <button onclick="resetGame()">PLAY AGAIN</button>
+</div>
+
+<div id="score">SCORE: 0</div>
+<canvas id="gameCanvas"></canvas>
+
+<audio id="bgMusic" src="music.mp3" preload="auto"></audio>
+
+<script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const music = document.getElementById("bgMusic");
+    
+    // Ρύθμιση μεγέθους για να χωράει παντού
+    canvas.width = 400;
+    canvas.height = 600;
+
+    let player = { x: 180, y: 500, w: 40, h: 40 };
+    let enemies = [], score = 0, gameActive = false;
+    let spawnRate = 1000, lastSpawn = 0, enemySpeed = 4;
+
+    function startGame() {
+        document.getElementById("start-screen").style.display = "none";
+        gameActive = true;
+        
+        // Μουσική & Fade out
+        music.currentTime = 0;
+        music.volume = 1;
+        music.play().catch(e => console.log("Audio play failed"));
+        
+        setTimeout(() => {
+            let fade = setInterval(() => {
+                if(music.volume > 0.1) music.volume -= 0.1;
+                else { music.pause(); clearInterval(fade); }
+            }, 300);
+        }, 30000);
+
+        requestAnimationFrame(update);
+    }
+
+    // --- ΕΛΕΓΧΟΣ ΚΙΝΗΣΗΣ (PC & ΚΙΝΗΤΟ) ---
+    function moveHandler(xPos) {
+        if (!gameActive) return;
+        let rect = canvas.getBoundingClientRect();
+        let scaleX = canvas.width / rect.width;
+        player.x = (xPos - rect.left) * scaleX - player.w / 2;
+        
+        // Όρια οθόνης
+        if (player.x < 0) player.x = 0;
+        if (player.x > canvas.width - player.w) player.x = canvas.width - player.w;
+    }
+
+    window.addEventListener("mousemove", (e) => moveHandler(e.clientX));
+    
+    canvas.addEventListener("touchmove", (e) => {
+        e.preventDefault();
+        moveHandler(e.touches[0].clientX);
+    }, { passive: false });
+
+    function update(time = 0) {
+        if (!gameActive) return;
